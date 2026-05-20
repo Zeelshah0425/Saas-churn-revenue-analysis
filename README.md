@@ -8,7 +8,7 @@
 
 Churn is one of those metrics that sounds manageable until you quantify it. I wanted to go beyond the usual "26% churn rate" headline and actually understand what's driving it and what it costs in real dollars.
 
-So I took a subscription customer dataset, ran it through pivot segmentation, correlation analysis, and multivariate regression, and then built a financial sensitivity model to quantify what different levels of churn reduction would actually recover in annual revenue. The goal was to produce something that looks and feels like an FP&A deliverable — not a data science exercise.
+So I took a subscription customer dataset, ran it through pivot segmentation, correlation analysis, and multivariate regression, and then built a financial sensitivity model to quantify what different levels of churn reduction would actually recover in annual revenue.
 
 Two questions drove the entire analysis:
 
