@@ -12,8 +12,8 @@ So I took a subscription customer dataset, ran it through pivot segmentation, co
 
 Two questions drove the entire analysis:
 
-1. **What behavioral and contractual factors actually predict churn — and how strongly?**
-2. **What's the financial case for investing in retention — across realistic improvement scenarios?**
+1. **What behavioral and contractual factors actually predict churn and how strongly?**
+2. **What's the financial case for investing in retention across realistic improvement scenarios?**
 
 ---
 
@@ -80,7 +80,7 @@ Established seven baseline metrics to anchor all subsequent analysis:
 | Total Annual Revenue (Active Base) | $5,473,399 |
 | Annual Revenue Lost to Churn | $1,669,570 |
 
-**Headline finding at baseline:** $1.67M in annualized revenue — representing 30.5% of total active revenue — is lost to churn annually. This framing immediately elevates churn from an operational metric to a strategic financial priority.
+**Headline finding at baseline:** $1.67M in annualized revenue representing 30.5% of total active revenue is lost to churn annually. This framing immediately elevates churn from an operational metric to a strategic financial priority.
 
 ---
 
@@ -96,7 +96,7 @@ Four pivot tables were constructed to segment churn behavior across key dimensio
 | One year | 1,473 | 166 | 11.27% |
 | Two year | 1,695 | 48 | 2.83% |
 
-Month-to-month customers churn at **15x the rate** of two-year contract customers — identifying contract type as the single most powerful retention lever in the dataset.
+Month-to-month customers churn at **15x the rate** of two-year contract customers identifying contract type as the single most powerful retention lever in the dataset.
 
 **Pivot 2 — Churn Rate by Tenure Bucket**
 
@@ -107,7 +107,7 @@ Month-to-month customers churn at **15x the rate** of two-year contract customer
 | 25–48 months | 1,594 | 325 | 20.39% |
 | 48+ months | 2,239 | 213 | 9.51% |
 
-Churn follows a consistent lifecycle decay pattern. Nearly one in two new customers churns before their first anniversary — identifying the first 12 months as the critical retention window where intervention has the highest impact.
+Churn follows a consistent lifecycle decay pattern. Nearly one in two new customers churns before their first anniversary identifying the first 12 months as the critical retention window where intervention has the highest impact.
 
 **Pivot 3 — Annual Revenue Lost by Tenure Bucket**
 
@@ -130,7 +130,7 @@ A critical counterintuitive finding: while new customers churn at the highest ra
 | Bank transfer (automatic) | 1,544 | 258 | 16.71% |
 | Credit card (automatic) | 1,522 | 232 | 15.24% |
 
-Electronic check customers churn at nearly 3x the rate of automatic payment customers — suggesting that payment friction and lower commitment levels among manual payers is a meaningful churn signal. Incentivizing automatic payment enrollment represents a low-cost, high-impact operational intervention.
+Electronic check customers churn at nearly 3x the rate of automatic payment customers; suggesting that payment friction and lower commitment levels among manual payers is a meaningful churn signal. Incentivizing automatic payment enrollment represents a low-cost, high-impact operational intervention.
 
 ---
 
@@ -146,13 +146,13 @@ Prior to regression, a correlation matrix was computed across four numeric varia
 | Tenure | -0.352 | Longer tenure → less churn |
 | Monthly Charges | +0.193 | Higher charges → more churn |
 
-Contract type and tenure showed the strongest correlations with churn, both negative and directionally consistent with business expectations. Monthly charges showed a positive correlation — an early signal of price sensitivity among higher-paying subscribers that warranted further investigation in the regression model.
+Contract type and tenure showed the strongest correlations with churn, both negative and directionally consistent with business expectations. Monthly charges showed a positive correlation an early signal of price sensitivity among higher-paying subscribers that warranted further investigation in the regression model.
 
 #### Multivariate Linear Regression
 
-A Linear Probability Model was constructed using three independent variables — tenure, monthly charges, and contract type (numerically encoded) — to quantify the independent effect of each predictor on churn probability.
+A Linear Probability Model was constructed using three independent variables: tenure, monthly charges, and contract type (numerically encoded) to quantify the independent effect of each predictor on churn probability.
 
-**Model Selection Note:** Logistic regression is technically more appropriate for binary dependent variables. A Linear Probability Model was selected for this analysis for two deliberate reasons: (1) interpretability — coefficients express directly as percentage point changes in churn probability, which is more actionable for business stakeholders than log-odds units; and (2) convergence — with a binary outcome mean of 0.265, well away from 0 or 1, LPM and logistic regression produce directionally identical findings and variable importance rankings. A production-grade model would use logistic regression or a gradient-boosted classifier with additional features.
+**Model Selection Note:** Logistic regression is technically more appropriate for binary dependent variables. A Linear Probability Model was selected for this analysis for two deliberate reasons: (1) Interpretability: coefficients express directly as percentage point changes in churn probability, which is more actionable for business stakeholders than log-odds units; and (2) Convergence with a binary outcome mean of 0.265, well away from 0 or 1, LPM and logistic regression produce directionally identical findings and variable importance rankings. A production-grade model would use logistic regression or a gradient-boosted classifier with additional features.
 
 **Regression Summary Output:**
 
@@ -179,13 +179,13 @@ A Linear Probability Model was constructed using three independent variables —
 With the largest coefficient of all three predictors (-0.0958), contract type exerts the strongest independent effect on churn. Moving a customer from month-to-month to a one-year contract reduces predicted churn probability by 9.58 percentage points. A two-year contract reduces it by 19.16 percentage points — nearly three quarters of the baseline churn rate. This finding has immediate strategic implications: contract upgrade campaigns targeting month-to-month customers represent the highest-leverage retention investment available.
 
 **2. Tenure reduces churn gradually but significantly.**
-Each additional month reduces churn probability by 0.53 percentage points. While modest per unit, the compounded effect is substantial — a 24-month customer is predicted to be 12.7 percentage points less likely to churn than a new customer, holding all else constant. This reinforces the finding that early lifecycle engagement is the most urgent operational priority: customers who survive the first 12 months dramatically improve their long-term retention profile.
+Each additional month reduces churn probability by 0.53 percentage points. While modest per unit, the compounded effect is substantial; a 24-month customer is predicted to be 12.7 percentage points less likely to churn than a new customer, holding all else constant. This reinforces the finding that early lifecycle engagement is the most urgent operational priority: customers who survive the first 12 months dramatically improve their long-term retention profile.
 
 **3. Higher monthly charges increase churn — a counterintuitive and strategically important finding.**
 Monthly charges showed a statistically significant positive relationship with churn (coefficient +0.0037, p ≈ 0). This challenges the common assumption that high-paying customers are more committed. The data suggests premium subscribers exhibit greater price sensitivity and higher churn risk. A customer paying $100/month carries a predicted churn probability approximately 13.3 percentage points higher than one paying $64/month, holding tenure and contract type constant. This finding warrants further investigation into whether premium tier pricing is aligned with perceived value delivery.
 
 **4. R² of 0.224 reflects the inherent complexity of behavioral churn data.**
-The model explains 22.4% of churn variance. The F-statistic of 677.13 with Significance F ≈ 0 confirms the model is highly statistically valid despite the moderate R². The remaining 78% of unexplained variance reflects churn drivers not captured in this three-variable specification — including service quality, support ticket history, product usage intensity, and competitive pricing exposure. A more complete model incorporating internet service type, online security subscription status, tech support access, and paperless billing — all available in this dataset — would likely increase R² to 35–40% based on their observed correlations with churn in the segmentation analysis.
+The model explains 22.4% of churn variance. The F-statistic of 677.13 with Significance F ≈ 0 confirms the model is highly statistically valid despite the moderate R². The remaining 78% of unexplained variance reflects churn drivers not captured in this three-variable specification; including service quality, support ticket history, product usage intensity, and competitive pricing exposure. A more complete model incorporating internet service type, online security subscription status, tech support access, and paperless billing — all available in this dataset would likely increase R² to 35–40% based on their observed correlations with churn in the segmentation analysis.
 
 ---
 
@@ -211,7 +211,7 @@ The model explains 22.4% of churn variance. The F-statistic of 677.13 with Signi
 
 **Strategic insight from sensitivity model:** Churn reduction generates 3.5x more revenue recovery than equivalent price increases alone. A 20% churn reduction with no price change ($290,650) outperforms a 20% price increase with only 5% churn reduction ($83,115) by a factor of 3.5x. The highest-value combined intervention — 20% churn reduction paired with a 20% price increase — recovers $334,248 annually, representing 20% of total revenue currently lost to churn.
 
-The most operationally balanced scenario is **10% churn reduction + 10% price increase**, recovering $152,592 annually — achievable through contract upgrade campaigns targeting month-to-month customers combined with selective pricing adjustments for new subscribers.
+The most operationally balanced scenario is **10% churn reduction + 10% price increase**, recovering $152,592 annually achievable through contract upgrade campaigns targeting month-to-month customers combined with selective pricing adjustments for new subscribers.
 
 ---
 
