@@ -1,294 +1,144 @@
 # SaaS Customer Churn & Revenue Impact Analysis
 
-### How much revenue is walking out the door — and what can actually be done about it?
+7,043 subscription customers. A 26.54% churn rate. $1.67 million walking out the door every year. I wanted to understand what was actually driving that number and what it would take to change it.
 
 ---
 
-## Why I Built This
+## What this project is about
 
-Churn is one of those metrics that sounds manageable until you quantify it. I wanted to go beyond the usual "26% churn rate" headline and actually understand what's driving it and what it costs in real dollars.
+Churn is one of those metrics that looks manageable as a percentage until you convert it into dollars. I built this to go beyond the headline rate and figure out which customer behaviors and contract structures were actually predictive of churn, then quantify what different levels of retention improvement would mean financially.
 
-So I took a subscription customer dataset, ran it through pivot segmentation, correlation analysis, and multivariate regression, and then built a financial sensitivity model to quantify what different levels of churn reduction would actually recover in annual revenue.
+The methodology follows how an FP&A team would approach this kind of problem. Start with the data, segment it across the dimensions that matter, run statistical analysis to understand the relationships, then build a financial model that translates the findings into revenue numbers a business can act on.
 
-Two questions drove the entire analysis:
+Two questions drove the work:
 
-1. **What behavioral and contractual factors actually predict churn and how strongly?**
-2. **What's the financial case for investing in retention across realistic improvement scenarios?**
+What are the strongest predictors of churn in a subscription business? And what is the actual financial case for investing in retention across realistic improvement scenarios?
 
 ---
 
 ## Links
 
-**Dashboard:** [View on Tableau Public](https://public.tableau.com/app/profile/zeel.shah4970/viz/SaaSCustomerChurnRevenueImpactAnalysisZeelShah/ChurnRevenueAnalysis)
+Dashboard: [Tableau Public](https://public.tableau.com/app/profile/zeel.shah4970/viz/SaaSCustomerChurnRevenueImpactAnalysisZeelShah/ChurnRevenueAnalysis)
 
-**Dataset:** [IBM Telco Customer Churn — Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
-
----
-
-## Tools & Techniques
-
-| Tool | Purpose |
-|------|---------|
-| Microsoft Excel | Data cleaning, pivot table analysis, regression modeling, sensitivity analysis |
-| Excel Analysis ToolPak | Correlation matrix, multivariate linear regression |
-| Tableau Public | Interactive executive dashboard |
-
-**Statistical Methods:** Descriptive statistics · Correlation analysis · Multivariate linear regression · Scenario & sensitivity analysis
+Dataset: [IBM Telco Customer Churn — Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
 
 ---
 
-## Dataset
+## Tools
 
-**Source:** [IBM Telco Customer Churn Dataset — Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
+Microsoft Excel for all the analysis including data cleaning, pivot segmentation, regression modeling, and the revenue sensitivity model. Tableau Public for the dashboard. The Analysis ToolPak handles the correlation matrix and regression output inside Excel.
 
-**Size:** 7,043 customer records · 21 variables
-
-**Key Variables Used:**
-
-| Variable | Type | Description |
-|----------|------|-------------|
-| tenure | Numeric | Months as an active customer |
-| MonthlyCharges | Numeric | Monthly subscription charge (USD) |
-| TotalCharges | Numeric | Cumulative charges over customer lifetime |
-| Contract | Categorical | Month-to-month / One year / Two year |
-| PaymentMethod | Categorical | Electronic check / Mailed check / Bank transfer / Credit card |
-| Churn | Binary | Whether the customer churned (Yes/No) |
-
-**Data Cleaning Steps:**
-- Separated raw data from working data across distinct Excel sheets to preserve source integrity
-- Converted TotalCharges blanks to zero for new customers (tenure = 0) using VALUE() conversion
-- Created ChurnNumeric (1 = churned, 0 = retained) for quantitative modeling
-- Created ContractNumeric (0 = month-to-month, 1 = one year, 2 = two year) for regression
-- Created TenureBucket segmentation (0–12, 13–24, 25–48, 48+ months) for cohort analysis
-- Created AnnualRevenueLost (MonthlyCharges × 12 for churned customers) for financial modeling
+Statistical methods used: descriptive statistics, correlation analysis, multivariate linear regression, scenario analysis, and sensitivity modeling.
 
 ---
 
-## Methodology
+## The dataset
 
-### Phase 1 — Baseline Metrics & Data Preparation
+7,043 customer records with 21 variables. The key ones for this analysis were tenure in months, monthly charges, contract type (month-to-month, one year, or two year), payment method, and the churn flag.
 
-Established seven baseline metrics to anchor all subsequent analysis:
+A few things worth noting about the data preparation. The raw data went into a locked RAW_DATA tab that never gets touched. All analysis happens in a WORKING_DATA copy. This sounds like a small thing but it matters when you need to verify a number or trace back an unexpected result.
 
-| Metric | Value |
-|--------|-------|
-| Total Customers | 7,043 |
-| Churned Customers | 1,869 |
-| Churn Rate | 26.54% |
-| Avg Monthly Charge | $64.76 |
-| Avg Annual Revenue Per Customer | $777.14 |
-| Total Annual Revenue (Active Base) | $5,473,399 |
-| Annual Revenue Lost to Churn | $1,669,570 |
+TotalCharges had some blank values for customers with zero tenure. Those were converted to zero rather than left as blanks so they would not cause errors in the analysis. Three helper columns were added: ChurnNumeric converting Yes and No to 1 and 0 for regression, ContractNumeric converting contract types to 0, 1, and 2, and AnnualRevenueLost calculated as monthly charges times 12 for churned customers only.
 
-**Headline finding at baseline:** $1.67M in annualized revenue representing 30.5% of total active revenue is lost to churn annually. This framing immediately elevates churn from an operational metric to a strategic financial priority.
+One thing I caught during the build: an early version of AnnualRevenueLost was referencing the TotalCharges column instead of MonthlyCharges. Multiplying a customer's entire historical spend by 12 dramatically overstates what was actually lost. Catching that before the analysis ran is the kind of thing that makes a difference in whether the output is trustworthy.
 
 ---
 
-### Phase 2 — Pivot Table Segmentation Analysis
+## What the analysis found
 
-Four pivot tables were constructed to segment churn behavior across key dimensions:
+### Baseline numbers
 
-**Pivot 1 — Churn Rate by Contract Type**
+Before segmenting anything, seven numbers anchor the entire project.
 
-| Contract Type | Total Customers | Churned | Churn Rate |
-|---------------|----------------|---------|------------|
-| Month-to-month | 3,875 | 1,655 | 42.71% |
-| One year | 1,473 | 166 | 11.27% |
-| Two year | 1,695 | 48 | 2.83% |
+7,043 total customers. 1,869 churned. 26.54% churn rate. Average monthly charge of $64.76. Average tenure of 32.37 months for the full base, 17.98 months for churned customers, and 37.57 months for retained ones. That last comparison already tells a story before any pivot table is built. Customers who left did so in under 18 months on average. Customers who stayed averaged over three years.
 
-Month-to-month customers churn at **15x the rate** of two-year contract customers identifying contract type as the single most powerful retention lever in the dataset.
+At $64.76 average monthly charge, the 1,869 churned customers represent $1,669,570 in annualized revenue lost. That is 30.5% of total active revenue gone every year.
 
-**Pivot 2 — Churn Rate by Tenure Bucket**
+### Pivot table findings
 
-| Tenure Cohort | Total Customers | Churned | Churn Rate |
-|---------------|----------------|---------|------------|
-| 0–12 months | 2,186 | 1,037 | 47.44% |
-| 13–24 months | 1,024 | 294 | 28.71% |
-| 25–48 months | 1,594 | 325 | 20.39% |
-| 48+ months | 2,239 | 213 | 9.51% |
+Four pivot tables cut the data across the dimensions that matter most.
 
-Churn follows a consistent lifecycle decay pattern. Nearly one in two new customers churns before their first anniversary identifying the first 12 months as the critical retention window where intervention has the highest impact.
+Contract type showed the sharpest divide of anything in the dataset. Month-to-month customers churn at 42.71%. One-year contracts come in at 11.27%. Two-year contracts at 2.83%. That is a 15x difference between the extremes. If there is one finding in this project that directly informs a business decision, it is that one. Contract migration campaigns pay for themselves quickly at those rates.
 
-**Pivot 3 — Annual Revenue Lost by Tenure Bucket**
+Tenure cohorts showed a clear lifecycle pattern. Customers in their first year churn at 47.44%. That drops to 28.71% in year two, 20.39% in years two through four, and 9.51% beyond four years. Nearly half of new customers leave before their first anniversary. The first 12 months is where retention investment has the most leverage.
 
-| Tenure Cohort | Annual Revenue Lost | Churned Customers | Avg Loss Per Customer |
-|---------------|-------------------|-------------------|-----------------------|
-| 0–12 months | $827,451 | 1,037 | $797.93 |
-| 13–24 months | $276,979 | 294 | $942.11 |
-| 25–48 months | $329,550 | 325 | $1,014.00 |
-| 48+ months | $235,589 | 213 | $1,106.05 |
-| **Total** | **$1,669,570** | **1,869** | — |
+Revenue lost by tenure bucket produced a counterintuitive finding. New customers churn at the highest rate but long-tenure customers represent the highest financial loss per person. A churned customer who had been around 48 or more months represents $1,106 in annualized revenue lost on average, versus $798 for a customer who left in their first year. They pay more per month. The math follows from that. Retention strategy needs to think about these two groups differently.
 
-A critical counterintuitive finding: while new customers churn at the highest rate, long-tenure customers (48+ months) represent the greatest financial loss per customer at $1,106 annually versus $798 for new customers. This finding argues for a two-track retention strategy — volume intervention for new customers and high-touch retention for long-tenure, high-value accounts.
+Payment method showed a pattern that is easy to act on. Electronic check customers churn at 45.29%. Automatic payment customers, whether bank transfer or credit card, come in at 15 to 16 percent. That gap likely reflects both selection effects and the friction of manual payments. Incentivizing a switch to automatic payment is a straightforward intervention.
 
-**Pivot 4 — Churn Rate by Payment Method**
+### Regression analysis
 
-| Payment Method | Total Customers | Churned | Churn Rate |
-|----------------|----------------|---------|------------|
-| Electronic check | 2,365 | 1,071 | 45.29% |
-| Mailed check | 1,612 | 308 | 19.11% |
-| Bank transfer (automatic) | 1,544 | 258 | 16.71% |
-| Credit card (automatic) | 1,522 | 232 | 15.24% |
+Before running regression I built a correlation matrix across the four variables: tenure, monthly charges, contract type numerically encoded, and the churn flag. Contract type had the strongest correlation with churn at -0.397, followed by tenure at -0.352. Monthly charges showed a positive correlation at 0.193, meaning higher charges correlate with more churn rather than less.
 
-Electronic check customers churn at nearly 3x the rate of automatic payment customers; suggesting that payment friction and lower commitment levels among manual payers is a meaningful churn signal. Incentivizing automatic payment enrollment represents a low-cost, high-impact operational intervention.
+The regression used those three variables as predictors of the binary churn outcome. A note on methodology: logistic regression is technically more appropriate for a binary dependent variable. I used a linear probability model here for two reasons. The coefficients express directly as percentage point changes in churn probability, which is easier to communicate to a non-technical audience than log-odds units. And with a binary outcome mean around 0.265, well away from 0 or 1, the two approaches produce directionally identical findings and the same variable importance ranking.
 
----
+Results: R-squared of 0.224, F-statistic of 677.13, all three predictors significant at p below 0.001.
 
-### Phase 3 — Statistical Analysis
+Contract type had the largest effect with a coefficient of -0.0958. Each step up in contract tier reduces predicted churn probability by 9.58 percentage points. Moving a customer from month-to-month to a two-year contract reduces it by 19.16 points, which is nearly three quarters of the baseline churn rate.
 
-#### Correlation Matrix
+Tenure reduced churn by 0.53 percentage points per additional month. Small per unit but the compounded effect over 24 months is 12.7 percentage points.
 
-Prior to regression, a correlation matrix was computed across four numeric variables to validate variable selection and confirm directional expectations:
+Monthly charges increased churn by 0.37 percentage points per dollar. This is the most surprising coefficient in the model. Higher-paying customers are more likely to leave, not less. That is the opposite of what most businesses assume about their premium subscribers. Whether it reflects price sensitivity or unmet expectations at higher spend levels, it is worth investigating.
 
-| Variable | Correlation with Churn (r) | Direction |
-|----------|--------------------------|-----------|
-| Contract Type | -0.397 | Stronger contracts → less churn |
-| Tenure | -0.352 | Longer tenure → less churn |
-| Monthly Charges | +0.193 | Higher charges → more churn |
+The R-squared of 0.224 means the model explains 22% of churn variance. That leaves 78% unexplained by these three variables. Internet service type, tech support subscription, online security, and paperless billing are all in the dataset and would likely push the R-squared higher. The limitation is documented rather than hidden, and the analysis is honest about what a three-variable model can and cannot tell you.
 
-Contract type and tenure showed the strongest correlations with churn, both negative and directionally consistent with business expectations. Monthly charges showed a positive correlation an early signal of price sensitivity among higher-paying subscribers that warranted further investigation in the regression model.
+### Revenue model
 
-#### Multivariate Linear Regression
+The sensitivity model takes the baseline churn numbers and works out what different retention improvement scenarios mean in dollar terms.
 
-A Linear Probability Model was constructed using three independent variables: tenure, monthly charges, and contract type (numerically encoded) to quantify the independent effect of each predictor on churn probability.
+At a 5% reduction in churn, 93 customers are retained and $72,274 in annual revenue is recovered. At 10%, 187 customers and $145,325. At 15%, 280 customers and $217,599. At 20%, 374 customers and $290,650.
 
-**Model Selection Note:** Logistic regression is technically more appropriate for binary dependent variables. A Linear Probability Model was selected for this analysis for two deliberate reasons: (1) Interpretability: coefficients express directly as percentage point changes in churn probability, which is more actionable for business stakeholders than log-odds units; and (2) Convergence with a binary outcome mean of 0.265, well away from 0 or 1, LPM and logistic regression produce directionally identical findings and variable importance rankings. A production-grade model would use logistic regression or a gradient-boosted classifier with additional features.
+The two-variable sensitivity matrix adds a pricing dimension, showing revenue recovery across combinations of churn reduction and price increase. The finding there is that churn reduction generates roughly 3.5 times more revenue recovery than an equivalent price increase. A 20% churn reduction with no price change recovers $290,650. A 20% price increase with only 5% churn reduction recovers $83,115. Keeping customers matters more than charging them more, at least at the scales in this dataset.
 
-**Regression Summary Output:**
-
-| Metric | Value |
-|--------|-------|
-| R Square | 0.224 |
-| Adjusted R Square | 0.224 |
-| F-Statistic | 677.13 |
-| Significance F | ~0.000 |
-| Observations | 7,043 |
-
-**Coefficients:**
-
-| Variable | Coefficient | P-Value | Interpretation |
-|----------|-------------|---------|----------------|
-| Intercept | +0.2622 | ~0.000 | 26.22% baseline churn probability for a new month-to-month customer |
-| Tenure | -0.0053 | 4.36E-78 | Each additional month reduces churn probability by 0.53 percentage points |
-| Monthly Charges | +0.0037 | 1.92E-103 | Each additional dollar increases churn probability by 0.37 percentage points |
-| Contract Type | -0.0958 | 5.14E-33 | Each contract tier upgrade reduces churn probability by 9.58 percentage points |
-
-**Key Regression Observations:**
-
-**1. Contract type is the dominant retention lever.**
-With the largest coefficient of all three predictors (-0.0958), contract type exerts the strongest independent effect on churn. Moving a customer from month-to-month to a one-year contract reduces predicted churn probability by 9.58 percentage points. A two-year contract reduces it by 19.16 percentage points — nearly three quarters of the baseline churn rate. This finding has immediate strategic implications: contract upgrade campaigns targeting month-to-month customers represent the highest-leverage retention investment available.
-
-**2. Tenure reduces churn gradually but significantly.**
-Each additional month reduces churn probability by 0.53 percentage points. While modest per unit, the compounded effect is substantial; a 24-month customer is predicted to be 12.7 percentage points less likely to churn than a new customer, holding all else constant. This reinforces the finding that early lifecycle engagement is the most urgent operational priority: customers who survive the first 12 months dramatically improve their long-term retention profile.
-
-**3. Higher monthly charges increase churn — a counterintuitive and strategically important finding.**
-Monthly charges showed a statistically significant positive relationship with churn (coefficient +0.0037, p ≈ 0). This challenges the common assumption that high-paying customers are more committed. The data suggests premium subscribers exhibit greater price sensitivity and higher churn risk. A customer paying $100/month carries a predicted churn probability approximately 13.3 percentage points higher than one paying $64/month, holding tenure and contract type constant. This finding warrants further investigation into whether premium tier pricing is aligned with perceived value delivery.
-
-**4. R² of 0.224 reflects the inherent complexity of behavioral churn data.**
-The model explains 22.4% of churn variance. The F-statistic of 677.13 with Significance F ≈ 0 confirms the model is highly statistically valid despite the moderate R². The remaining 78% of unexplained variance reflects churn drivers not captured in this three-variable specification; including service quality, support ticket history, product usage intensity, and competitive pricing exposure. A more complete model incorporating internet service type, online security subscription status, tech support access, and paperless billing — all available in this dataset would likely increase R² to 35–40% based on their observed correlations with churn in the segmentation analysis.
+The AnnualRevenueLost calculation uses monthly charges times 12 as a standardized proxy. The actual revenue impact depends on how long a retained customer would have stayed, which would require survival analysis to model precisely. The proxy gives a consistent basis for comparison across scenarios even if the absolute numbers are conservative.
 
 ---
 
-### Phase 4 — Revenue Impact & Sensitivity Model
+## The Tableau dashboard
 
-#### Churn Reduction Scenarios
+Three views on one dashboard.
 
-| Scenario | Customers Retained | Monthly Revenue Recovered | Annual Revenue Recovered | % of Lost Revenue Recovered |
-|----------|-------------------|--------------------------|--------------------------|----------------------------|
-| 5% Churn Reduction | 93 | $6,023 | $72,274 | 1.32% |
-| 10% Churn Reduction | 187 | $12,110 | $145,325 | 2.66% |
-| 15% Churn Reduction | 280 | $18,133 | $217,599 | 3.98% |
-| 20% Churn Reduction | 374 | $24,221 | $290,650 | 5.31% |
+A bar chart showing churn rate by contract type. The 15x difference between month-to-month and two-year is the first thing anyone sees when they open the dashboard, which is the right order of emphasis.
 
-#### Two-Variable Sensitivity Matrix — Annual Revenue Recovery ($)
+A bar chart showing revenue lost to churn by tenure bucket. This one makes the counterintuitive finding visible: the 0 to 12 month bar is the tallest in absolute dollars but the per-customer loss increases with tenure.
 
-|  | 0% Price Increase | 10% Price Increase | 15% Price Increase | 20% Price Increase |
-|--|--|--|--|--|
-| **5% Churn Reduction** | $72,274 | $75,888 | $79,501 | $83,115 |
-| **10% Churn Reduction** | $145,325 | $152,592 | $159,858 | $167,124 |
-| **15% Churn Reduction** | $217,599 | $228,479 | $239,359 | $250,239 |
-| **20% Churn Reduction** | $290,650 | $305,183 | $319,716 | $334,248 |
-
-**Strategic insight from sensitivity model:** Churn reduction generates 3.5x more revenue recovery than equivalent price increases alone. A 20% churn reduction with no price change ($290,650) outperforms a 20% price increase with only 5% churn reduction ($83,115) by a factor of 3.5x. The highest-value combined intervention — 20% churn reduction paired with a 20% price increase — recovers $334,248 annually, representing 20% of total revenue currently lost to churn.
-
-The most operationally balanced scenario is **10% churn reduction + 10% price increase**, recovering $152,592 annually achievable through contract upgrade campaigns targeting month-to-month customers combined with selective pricing adjustments for new subscribers.
+A heat map showing the two-variable sensitivity matrix from the revenue model. Churn reduction scenarios on one axis, price increase scenarios on the other, annual revenue recovery in the cells.
 
 ---
 
-## Key Findings Summary
+## Honest caveats
 
-**Finding 1 — Contract type drives a 15x churn rate difference**
-Month-to-month customers churn at 42.71% versus 2.83% for two-year contract customers. Contract migration is the single highest-leverage retention intervention available.
+The dataset is the IBM Telco churn dataset from Kaggle, which is widely used. The differentiation here is in the depth of analysis rather than the data source. Most analyses of this dataset stop at basic churn rates. The regression, the per-customer revenue breakdown by tenure, the two-variable sensitivity model, and the distinction between new customer volume risk and long-tenure value risk are not things you typically see done with it.
 
-**Finding 2 — The first 12 months is the critical retention window**
-47.44% of customers churn in their first year, dropping to 9.51% beyond 4 years. Early lifecycle engagement programs have the highest potential return on investment.
-
-**Finding 3 — $1.67M in annual revenue is lost to churn, with long-tenure customers representing the highest value at risk**
-While new customers churn at the highest rate, long-tenure customers (48+ months) represent $1,106 in annualized revenue loss per customer versus $798 for new customers — arguing for a two-track retention strategy.
-
-**Finding 4 — Electronic check customers churn at 3x the rate of automatic payment customers**
-A low-cost operational intervention — incentivizing automatic payment enrollment — could materially reduce churn without any product or pricing changes.
-
-**Finding 5 — Higher-paying customers are more likely to churn**
-Regression analysis identified monthly charges as a statistically significant positive predictor of churn (p ≈ 0), suggesting price sensitivity increases with spend level and that premium tier value delivery warrants further investigation.
+The linear probability model limitation is noted above. A production churn model would use logistic regression or a gradient-boosted classifier with more features. This analysis is designed to be interpretable and to surface business insights, not to maximize predictive accuracy.
 
 ---
 
-## Strategic Recommendations
-
-Based on the combined findings of the segmentation, regression, and financial modeling analysis, three interventions are recommended in order of estimated impact:
-
-**1. Contract Upgrade Campaign — Highest Priority**
-Target the 3,875 month-to-month customers with incentivized contract upgrade offers. Regression modeling estimates a 9.58 percentage point churn reduction per tier upgrade. Even converting 10% of month-to-month customers to one-year contracts would retain approximately 160 customers and recover ~$148K in annualized revenue.
-
-**2. First-Year Onboarding Investment — High Priority**
-The 47.44% first-year churn rate represents the largest single opportunity for volume reduction. Structured onboarding programs, early engagement touchpoints, and proactive support outreach during months 1–6 directly address the lifecycle pattern identified in the cohort analysis.
-
-**3. Automatic Payment Enrollment Incentive — Quick Win**
-Electronic check customers churn at 45.29% versus 15–16% for automatic payment customers. A targeted campaign offering a small monthly discount for switching to automatic payment could reduce churn in this high-risk segment with minimal operational cost.
-
----
-
-## Model Limitations & Future Extensions
-
-- Linear Probability Model used for interpretability; logistic regression would be more statistically rigorous for binary outcomes
-- Three-variable model explains 22.4% of churn variance; additional predictors (internet service type, online security, tech support, paperless billing) would increase explanatory power to an estimated 35–40%
-- AnnualRevenueLost calculated as MonthlyCharges × 12 — a standardized proxy; actual revenue lost depends on counterfactual tenure which would require survival analysis to model precisely
-- Analysis is cross-sectional; a longitudinal panel dataset would enable causal inference rather than correlation-based findings
-- Gradient boosted classifier (XGBoost) with full feature set would produce a production-grade churn prediction model suitable for individual-level intervention targeting
-
----
-
-## Repository Structure
+## Repository structure
 
 ```
 saas-churn-revenue-analysis/
 │
 ├── data/
-│   └── WA_Fn-UseC_-Telco-Customer-Churn.csv    # Original dataset
+│   └── WA_Fn-UseC_-Telco-Customer-Churn.csv
 │
 ├── analysis/
-│   └── Churn_Analysis_ZeelShah.xlsx             # Full Excel workbook
-│       ├── RAW_DATA                              # Original unmodified data
-│       ├── WORKING_DATA                          # Cleaned data + helper columns
-│       ├── PIVOT_ANALYSIS                        # Four segmentation pivot tables
-│       ├── REGRESSION                            # Correlation matrix + regression output
-│       └── REVENUE_MODEL                         # Baseline metrics + sensitivity model
+│   └── Churn_Analysis_ZeelShah.xlsx
+│       ├── RAW_DATA
+│       ├── WORKING_DATA
+│       ├── PIVOT_ANALYSIS
+│       ├── REGRESSION
+│       └── REVENUE_MODEL
 │
 └── README.md
 
-Dashboard hosted on Tableau Public — link above.
+Dashboard on Tableau Public, link above.
 ```
 
 ---
 
 ## About
 
-**Zeel Shah** — Finance & Analytics Professional
-MSBA, UC Davis (GPA 3.65) · MBA in Finance, Nirma University · CFA Level II Candidate
+Zeel Shah. Finance background with an MSBA from UC Davis. CFA Level II candidate. Looking for financial analyst and data analyst roles in the Bay Area.
 
-[LinkedIn](https://linkedin.com/in/zeelshah0425) · [GitHub](https://github.com/zeel-shah) · zeelshah0425@gmail.com
-
----
-
-*Built this to sharpen my applied analytics skills and produce something closer to real FP&A work than a typical academic exercise. Used the Telco dataset as a proxy for subscription business dynamics — the churn patterns here translate directly to businesses like streaming platforms, SaaS companies, or any recurring revenue model. Happy to connect if you have questions about the methodology.*
+[LinkedIn](https://linkedin.com/in/zeelshah0425) · [GitHub](https://github.com/Zeelshah0425) · zeelshah0425@gmail.com
